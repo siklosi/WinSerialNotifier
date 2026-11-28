@@ -1,0 +1,67 @@
+[package]
+name = "winserialnotifier"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+description = "Serial port hot-plug notifier for the Windows 11 notification area"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/siklosi/WinSerialNotifier"
+authors = ["Siklosi Software"]
+keywords = ["serial", "usb", "notification", "tray", "windows"]
+categories = ["command-line-utilities", "os::windows-apis"]
+readme = "README.md"
+publish = false
+
+# Exact versions: this binary is distributed as-is, so a dependency should never
+# change under it without a deliberate edit here. `cargo tree` must show one
+# copy of `windows` and one copy of `winit`.
+[dependencies]
+windows = { version = "=0.62.2", features = [
+    # device detection: SetupAPI, device notifications, IOCTL interface GUIDs
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_System_Ioctl",
+    "Win32_UI_WindowsAndMessaging",
+    # device metadata from the registry
+    "Win32_System_Registry",
+    # tray icon, menus, shell helpers, taskbar registration
+    "Win32_UI_Shell",
+    # icon rendering and clipboard
+    "Win32_Graphics_Gdi",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    # process-wide setup: mutex, DPI, integrity reporting
+    "Win32_System_Threading",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemInformation",
+    "Win32_UI_HiDpi",
+    "Win32_Security",
+    # COM apartment for the notification worker
+    "Win32_System_Com",
+    "Win32_Foundation",
+    # WinRT toast notifications
+    "Win32_UI_Notifications",
+    "UI_Notifications",
+    "Data_Xml_Dom",
+    "Foundation",
+] }
+# The `implement!` macro expands to paths rooted at `::windows_core`, so the
+# crate has to be linkable by name.
+windows-core = "=0.62.2"
+# Pinned to the exact version eframe links against: the Windows-only
+# `EventLoopBuilderExtWindows` trait must apply to *the same* EventLoopBuilder
+# type that eframe hands to the builder hook.
+winit = { version = "=0.30.13", default-features = false }
+eframe = { version = "=0.37.0", default-features = false, features = ["glow", "default_fonts"] }
+crossbeam-channel = "=0.5.17"
+serde = { version = "=1.0.229", features = ["derive"] }
+toml = "=1.2.3"
+rfd = { version = "=0.18.0", default-features = false, features = ["common-controls-v6"] }
+
+# A tray utility should stay small: optimise for size, strip symbols, and keep
+# unwinding so a panic inside the settings window cannot take the daemon down.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"

@@ -1,0 +1,74 @@
+name: Release
+
+# A release is made from a tag, never from a branch push:
+#   git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tag must match Cargo.toml
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches.Groups[1].Value
+          $tag = "${{ github.ref_name }}"
+          if ($tag -ne "v$version") {
+            throw "tag $tag does not match Cargo.toml version $version"
+          }
+          "releasing $version"
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Unit tests
+        run: cargo test
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $exe = "target/release/winserialnotifier.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  winserialnotifier.exe" | Out-File "SHA256SUMS.txt" -Encoding ascii
+          Get-Content "SHA256SUMS.txt"
+
+      - name: Release notes
+        shell: pwsh
+        run: |
+          @"
+          Single-file build for Windows 11 (x86_64), no installer and no runtime.
+
+          Download winserialnotifier.exe, put it wherever you like and run it. The
+          notification-area icon appears immediately; closing the settings window only
+          hides it. Verify the download against SHA256SUMS.txt if you want to.
+
+          See the README for the tray menu, launchers, custom labels and how to start it
+          with Windows.
+          "@ | Out-File "NOTES.md" -Encoding utf8
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" `
+            "target/release/winserialnotifier.exe" `
+            "SHA256SUMS.txt" `
+            --title "WinSerialNotifier ${{ github.ref_name }}" `
+            --notes-file NOTES.md

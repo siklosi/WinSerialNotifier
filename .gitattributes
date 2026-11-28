@@ -1,0 +1,5 @@
+# Normalise line endings: source is LF everywhere, binaries are left alone.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.exe binary

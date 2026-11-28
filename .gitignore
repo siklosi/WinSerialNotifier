@@ -1,0 +1,16 @@
+# Build output
+/target
+
+# Local cargo/rust artifacts
+**/*.rs.bk
+*.pdb
+*.ilk
+
+# OS
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp

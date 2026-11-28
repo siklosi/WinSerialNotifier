@@ -1,0 +1,7 @@
+# Build configuration for WinSerialNotifier.
+#
+# The CRT is linked statically so the executable has no VC++ redistributable
+# dependency: copy it to a machine with no developer tooling and it runs. This
+# is also why `cargo build --release` produces a single file you can ship.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
